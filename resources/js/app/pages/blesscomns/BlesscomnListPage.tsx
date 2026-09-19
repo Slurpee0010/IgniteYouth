@@ -212,7 +212,7 @@ export default function BlesscomnListPage() {
             label: 'Blesscomn',
             render: (item) => (
               <div>
-                <p className="font-semibold text-slatefire">{item.nama_blesscomn}</p>
+                <Link className="font-semibold text-ember-600" to={`/blesscomns/${item.id}/members`}>{item.nama_blesscomn} →</Link>
                 <p className="mt-1 text-xs text-slate-500">{item.ketua_blesscomn}</p>
               </div>
             ),

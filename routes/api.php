@@ -1,7 +1,7 @@
 <?php
 
-use App\Http\Controllers\Api\AttendanceReportController;
 use App\Http\Controllers\Api\AnakPaController;
+use App\Http\Controllers\Api\AttendanceReportController;
 use App\Http\Controllers\Api\AuditLogController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BlesscomnController;
@@ -18,9 +18,30 @@ use Illuminate\Support\Facades\Route;
 
 Route::post('/login', [AuthController::class, 'login']);
 
-Route::middleware('auth:sanctum')->group(function () {
+Route::middleware(['auth:sanctum', \App\Http\Middleware\RegionalAccess::class])->group(function () {
     Route::get('/me', [AuthController::class, 'me']);
     Route::post('/logout', [AuthController::class, 'logout']);
+
+    Route::get('/jemaat/matches', [\App\Http\Controllers\Api\JemaatController::class, 'matches']);
+    Route::post('/jemaat/{id}/restore', [\App\Http\Controllers\Api\JemaatController::class, 'restore']);
+    Route::post('/jemaat/{jemaat}/transfer', [\App\Http\Controllers\Api\JemaatController::class, 'transfer']);
+    Route::apiResource('jemaat', \App\Http\Controllers\Api\JemaatController::class)->parameters(['jemaat' => 'jemaat'])->withTrashed(['show']);
+    Route::get('/blesscomns/{blesscomn}/members', [\App\Http\Controllers\Api\JemaatController::class, 'members']);
+    Route::post('/blesscomns/{blesscomn}/members', [\App\Http\Controllers\Api\JemaatController::class, 'assignMember']);
+    Route::get('/postal', [\App\Http\Controllers\Api\PostalController::class, 'index']);
+    Route::get('/postal/imports', [\App\Http\Controllers\Api\PostalController::class, 'imports']);
+    Route::post('/postal/imports', [\App\Http\Controllers\Api\PostalController::class, 'store']);
+    Route::get('/ignite/analytics', \App\Http\Controllers\Api\IgniteAnalyticsController::class);
+    Route::get('/ignite/pending', [\App\Http\Controllers\Api\IgniteController::class, 'pending']);
+    Route::post('/ignite/pending/{pending}/resolve', [\App\Http\Controllers\Api\IgniteController::class, 'resolve']);
+    Route::get('/ignite/sessions', [\App\Http\Controllers\Api\IgniteController::class, 'index']);
+    Route::post('/ignite/sessions', [\App\Http\Controllers\Api\IgniteController::class, 'store']);
+    Route::patch('/ignite/sessions/{session}', [\App\Http\Controllers\Api\IgniteController::class, 'update']);
+    Route::get('/ignite/sessions/{session}/roster', [\App\Http\Controllers\Api\IgniteController::class, 'roster']);
+    Route::get('/ignite/sessions/{session}/attendance/{jemaat}', [\App\Http\Controllers\Api\IgniteController::class, 'attendance'])->withTrashed();
+    Route::put('/ignite/sessions/{session}/attendance', [\App\Http\Controllers\Api\IgniteController::class, 'mark']);
+    Route::put('/ignite/sessions/{session}/pending', [\App\Http\Controllers\Api\IgniteController::class, 'markPending']);
+    Route::post('/ignite/sessions/{session}/complete', [\App\Http\Controllers\Api\IgniteController::class, 'complete']);
 
     Route::get('/dashboard', [DashboardController::class, 'index']);
 

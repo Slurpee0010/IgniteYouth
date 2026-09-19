@@ -9,12 +9,12 @@ class UserService
 {
     public function __construct(
         private readonly AuditLogService $auditLogService,
-    ) {
-    }
+    ) {}
 
     public function create(array $data, ?User $actor = null): User
     {
         $user = User::query()->create([
+            'wilayah_id' => $data['wilayah_id'] ?? null,
             'name' => $data['name'],
             'email' => $data['email'],
             'password' => Hash::make($data['password']),
@@ -41,6 +41,7 @@ class UserService
         $oldValues = $this->auditPayload($user);
 
         $user->fill([
+            'wilayah_id' => $data['wilayah_id'] ?? null,
             'name' => $data['name'],
             'email' => $data['email'],
             'role' => $data['role'],

@@ -24,8 +24,6 @@ class StoreBlesscomnRequest extends FormRequest
             ],
             'wilayah_id' => ['required', 'integer', Rule::exists('wilayahs', 'id')],
             'tanggal_blesscomn_terbentuk' => ['required', 'date'],
-            'ketua_blesscomn' => ['required', 'string', 'max:255'],
-            'assistent_blesscomn' => ['nullable', 'string', 'max:255'],
             'parent_blesscomn_id' => [
                 'nullable',
                 Rule::exists('blesscomns', 'id')->whereNull('deleted_at'),

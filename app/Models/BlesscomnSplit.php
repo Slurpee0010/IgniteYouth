@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class BlesscomnSplit extends Model
 {
+    use \App\Models\Concerns\RegionScoped;
     use HasFactory;
 
     protected $fillable = [

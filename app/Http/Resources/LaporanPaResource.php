@@ -30,11 +30,11 @@ class LaporanPaResource extends JsonResource
         return [
             'id' => $this->id,
             'wilayah_id' => $this->wilayah_id,
-            'pembimbing_id' => $this->pembimbing_id,
-            'anak_pa_id' => $this->anak_pa_id,
+            'pembimbing_id' => $this->pembimbing?->id,
+            'anak_pa_id' => $this->anakPa?->id,
             'anak_pa_ids' => $loadedAnakPas->isNotEmpty()
                 ? $loadedAnakPas->pluck('id')->all()
-                : ($this->anak_pa_id ? [$this->anak_pa_id] : []),
+                : ($this->anakPa ? [$this->anakPa->id] : []),
             'buku_id' => $this->buku_id,
             'bab' => $this->bab,
             'tanggal_pa' => optional($this->tanggal_pa)->toDateString(),

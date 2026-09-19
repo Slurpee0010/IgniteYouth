@@ -1,4 +1,5 @@
 export type ApiUser = {
+  wilayah_id?: number | null;
   id: number;
   name: string;
   email: string;
@@ -212,6 +213,8 @@ export type SimplePembimbing = {
 };
 
 export type Pembimbing = {
+  jemaat_id?: number | null;
+  mentor_id?: number | null;
   id: number;
   nama: string;
   email?: string | null;
@@ -236,6 +239,8 @@ export type Pembimbing = {
 };
 
 export type AnakPa = {
+  jemaat_id?: number | null;
+  mentor_id?: number | null;
   id: number;
   nama: string;
   email?: string | null;

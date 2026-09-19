@@ -29,6 +29,10 @@ if (storedToken) {
 
 export function getErrorMessage(error: unknown): string {
   if (axios.isAxiosError(error)) {
+    if (!error.response) return 'Koneksi terputus. Periksa jaringan lalu coba lagi.';
+    const messages: Record<number, string> = { 401: 'Sesi berakhir. Silakan masuk kembali.', 403: 'Anda tidak memiliki akses untuk tindakan ini.', 404: 'Data tidak ditemukan atau berada di luar wilayah Anda.', 429: 'Terlalu banyak permintaan. Tunggu sebentar lalu coba lagi.', 500: 'Terjadi kesalahan server. Silakan coba lagi.' };
+    const supplied = (error.response.data as { message?: string })?.message;
+    if (messages[error.response.status] && (!supplied || /^[A-Z][A-Za-z ]+\.$/.test(supplied))) return messages[error.response.status];
     return (
       (error.response?.data as { message?: string } | undefined)?.message ??
       error.message

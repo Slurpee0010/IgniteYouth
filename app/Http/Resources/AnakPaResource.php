@@ -11,6 +11,8 @@ class AnakPaResource extends JsonResource
     {
         return [
             'id' => $this->id,
+            'jemaat_id' => $this->jemaat_id,
+            'mentor_id' => $this->jemaat?->mentorship?->mentor_id,
             'nama' => $this->nama,
             'email' => $this->email,
             'nomor_wa' => $this->nomor_wa,

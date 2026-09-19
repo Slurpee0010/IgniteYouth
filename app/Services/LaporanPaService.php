@@ -10,12 +10,13 @@ class LaporanPaService
 {
     public function __construct(
         private readonly AuditLogService $auditLogService,
-    ) {
-    }
+    ) {}
 
     public function create(array $data, ?User $actor = null): LaporanPa
     {
         $laporanPa = DB::transaction(function () use ($data) {
+            app(MinistryService::class)->lock();
+            $this->checkParticipants($data);
             $laporanPa = LaporanPa::query()->create($this->buildPayload($data));
             $laporanPa->anakPas()->sync($this->normalizeAnakPaIds($data));
 
@@ -42,7 +43,14 @@ class LaporanPaService
     {
         $oldValues = $this->auditPayload($this->fresh($laporanPa));
 
-        DB::transaction(function () use ($data, $laporanPa) {
+        DB::transaction(function () use ($data, $laporanPa, $actor) {
+            app(MinistryService::class)->lock();
+            $laporanPa = LaporanPa::findOrFail($laporanPa->id);
+            if (! $actor?->isSuperAdmin()) {
+                $all = DB::table('laporan_pa_anak_pa')->where('laporan_pa_id', $laporanPa->id)->count();
+                abort_if(! $laporanPa->pembimbing || $laporanPa->anakPas()->count() !== $all, 403, 'Laporan memiliki peserta dari wilayah lain. Koreksi memerlukan superadmin.');
+            }
+            $this->checkParticipants($data);
             $laporanPa->fill($this->buildPayload($data));
             $laporanPa->save();
             $laporanPa->anakPas()->sync($this->normalizeAnakPaIds($data));
@@ -108,6 +116,17 @@ class LaporanPaService
         return $fresh;
     }
 
+    private function checkParticipants(array $data): void
+    {
+        $mentor = \App\Models\Pembimbing::findOrFail($data['pembimbing_id']);
+        $ids = $this->normalizeAnakPaIds($data);
+        $children = \App\Models\AnakPa::whereIn('id', $ids)->get();
+        abort_unless($children->count() === count($ids), 404);
+        if ((int) $mentor->wilayah_id !== (int) $data['wilayah_id'] || $children->contains(fn ($p) => (int) $p->wilayah_id !== (int) $data['wilayah_id'])) {
+            app(MinistryService::class)->invalid('wilayah_id', 'Peserta harus berada pada wilayah laporan.');
+        }
+    }
+
     private function buildPayload(array $data): array
     {
         $anakPaIds = $this->normalizeAnakPaIds($data);
@@ -143,9 +162,9 @@ class LaporanPaService
         return LaporanPa::query()
             ->with([
                 'wilayah:id,kode,nama',
-                'pembimbing:id,nama',
-                'anakPa:id,nama',
-                'anakPas:id,nama',
+                'pembimbing:id,nama,jemaat_id',
+                'anakPa:id,nama,jemaat_id',
+                'anakPas:id,nama,jemaat_id',
                 'buku:id,id_buku,nama_buku,jumlah_bab',
                 'deletedByUser:id,name',
             ])
@@ -157,9 +176,9 @@ class LaporanPaService
         return LaporanPa::withTrashed()
             ->with([
                 'wilayah:id,kode,nama',
-                'pembimbing:id,nama',
-                'anakPa:id,nama',
-                'anakPas:id,nama',
+                'pembimbing:id,nama,jemaat_id',
+                'anakPa:id,nama,jemaat_id',
+                'anakPas:id,nama,jemaat_id',
                 'buku:id,id_buku,nama_buku,jumlah_bab',
                 'deletedByUser:id,name',
             ])

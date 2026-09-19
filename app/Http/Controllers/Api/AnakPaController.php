@@ -16,18 +16,17 @@ class AnakPaController extends Controller
 {
     public function __construct(
         private readonly AnakPaService $anakPaService,
-    ) {
-    }
+    ) {}
 
     public function index(Request $request): AnonymousResourceCollection
     {
         abort_unless($request->user()?->can('view-anak-pa'), 403);
 
-        $query = AnakPa::query()
+        $query = AnakPa::query()->where(fn ($q) => $q->where('active_identity', 1)->orWhereNull('jemaat_id'))
             ->with([
                 'wilayah:id,kode,nama',
                 'blesscomn:id,id_blesscomn,nama_blesscomn',
-                'pembimbing:id,nama',
+                'pembimbing:id,nama,jemaat_id',
                 'buku:id,id_buku,nama_buku,jumlah_bab',
             ])
             ->search($request->string('search')->toString())
@@ -46,11 +45,11 @@ class AnakPaController extends Controller
     {
         abort_unless($request->user()?->can('view-anak-pa'), 403);
 
-        $items = AnakPa::query()
+        $items = AnakPa::query()->where(fn ($q) => $q->where('active_identity', 1)->orWhereNull('jemaat_id'))
             ->search($request->string('search')->toString())
             ->when($request->filled('wilayah_id'), fn ($builder) => $builder->where('wilayah_id', $request->integer('wilayah_id')))
             ->when($request->filled('pembimbing_id'), fn ($builder) => $builder->where('pembimbing_id', $request->integer('pembimbing_id')))
-            ->orderBy('nama')
+            ->orderPersonal()
             ->limit($request->integer('limit', 20))
             ->get()
             ->map(fn (AnakPa $anakPa) => [
@@ -80,7 +79,7 @@ class AnakPaController extends Controller
             $anak_pa->load([
                 'wilayah:id,kode,nama',
                 'blesscomn:id,id_blesscomn,nama_blesscomn',
-                'pembimbing:id,nama',
+                'pembimbing:id,nama,jemaat_id',
                 'buku:id,id_buku,nama_buku,jumlah_bab',
                 'deletedByUser:id,name',
             ]),
@@ -111,7 +110,7 @@ class AnakPaController extends Controller
             ->with([
                 'wilayah:id,kode,nama',
                 'blesscomn:id,id_blesscomn,nama_blesscomn',
-                'pembimbing:id,nama',
+                'pembimbing:id,nama,jemaat_id',
                 'buku:id,id_buku,nama_buku,jumlah_bab',
                 'deletedByUser:id,name',
             ])
@@ -147,6 +146,6 @@ class AnakPaController extends Controller
             $sortBy = 'nama';
         }
 
-        $query->orderBy($sortBy, $sortDirection);
+        $query->orderPersonal($sortBy, $sortDirection);
     }
 }

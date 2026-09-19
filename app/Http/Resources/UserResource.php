@@ -11,6 +11,7 @@ class UserResource extends JsonResource
     {
         return [
             'id' => $this->id,
+            'wilayah_id' => $this->wilayah_id,
             'name' => $this->name,
             'email' => $this->email,
             'role' => $this->role?->value ?? $this->role,

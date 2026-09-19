@@ -51,7 +51,7 @@ class WilayahApiTest extends TestCase
     private function actingAsAdmin(): User
     {
         $user = User::factory()->create([
-            'role' => UserRole::ADMIN_PUSAT->value,
+            'role' => UserRole::SUPER_ADMIN->value,
         ]);
 
         Sanctum::actingAs($user);

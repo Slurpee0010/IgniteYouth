@@ -1,3 +1,4 @@
+import { RegionField } from '../components/JemaatPicker';
 import { FormEvent, useEffect, useState } from 'react';
 import { deactivateUser, fetchUsers, saveUser } from '../api';
 import { getErrorMessage, getValidationErrors } from '../api/client';
@@ -33,6 +34,7 @@ const initialForm = {
   password: '',
   password_confirmation: '',
   role: 'viewer',
+  wilayah_id: '',
   is_active: '1',
 };
 
@@ -86,6 +88,7 @@ export default function UsersPage() {
       password: '',
       password_confirmation: '',
       role: user.role,
+      wilayah_id: String(user.wilayah_id ?? ''),
       is_active: user.is_active ? '1' : '0',
     });
     setFormErrors({});
@@ -102,6 +105,7 @@ export default function UsersPage() {
       await saveUser(
         {
           ...form,
+          wilayah_id: form.wilayah_id ? Number(form.wilayah_id) : null,
           is_active: form.is_active === '1',
           password: form.password || undefined,
           password_confirmation: form.password_confirmation || undefined,
@@ -256,6 +260,8 @@ export default function UsersPage() {
             }
           />
           <div className="grid gap-4 md:grid-cols-2">
+            <RegionField all value={form.wilayah_id} onChange={v => setForm(f => ({ ...f, wilayah_id: v }))} />
+            <p className="text-sm text-slate-500">Akun selain superadmin hanya dapat mengakses wilayah yang ditugaskan.</p>
             <InputField
               label="Kata Sandi"
               type="password"

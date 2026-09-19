@@ -63,7 +63,8 @@ export default function BlesscomnFormPage() {
             tanggal_blesscomn_terbentuk: blesscomn.tanggal_blesscomn_terbentuk,
             ketua_blesscomn: blesscomn.ketua_blesscomn,
             assistent_blesscomn: blesscomn.assistent_blesscomn ?? '',
-            parent_blesscomn_id: blesscomn.parent_blesscomn_id?.toString() ?? '',
+            parent_blesscomn_id:
+              blesscomn.parent_blesscomn_id?.toString() ?? '',
             status_blesscomn: blesscomn.status_blesscomn,
           });
         }
@@ -84,7 +85,7 @@ export default function BlesscomnFormPage() {
           .filter((item) => item.id.toString() !== id)
           .map((item) => ({
             label: `${item.id_blesscomn} - ${item.nama_blesscomn}`,
-            value: item.id,
+            value: String(item.id),
           })),
       ),
     [id, options],
@@ -97,7 +98,7 @@ export default function BlesscomnFormPage() {
     setErrors({});
 
     try {
-      await saveBlesscomn(
+      const saved = await saveBlesscomn(
         {
           ...form,
           wilayah_id: Number(form.wilayah_id),
@@ -105,7 +106,7 @@ export default function BlesscomnFormPage() {
         },
         id,
       );
-      navigate('/blesscomns');
+      navigate(`/blesscomns/${saved.id}/members`);
     } catch (submitError) {
       setError(getErrorMessage(submitError));
       setErrors(getValidationErrors(submitError));
@@ -122,7 +123,7 @@ export default function BlesscomnFormPage() {
     <div className="space-y-6">
       <PageHeader
         title={isEdit ? 'Ubah Blesscomn' : 'Tambah Blesscomn'}
-        subtitle="Gunakan relasi numerik di belakang layar sambil tetap mempertahankan kode referensi Blesscomn yang mudah dibaca dan dibuat otomatis oleh backend."
+        subtitle="Atur informasi kelompok. Pilih ketua, asisten, dan anggota dari Data Jemaat setelah kelompok disimpan."
       />
 
       <SectionCard>
@@ -155,7 +156,7 @@ export default function BlesscomnFormPage() {
                 { label: 'Pilih Wilayah', value: '' },
                 ...wilayahs.map((item) => ({
                   label: `${item.kode} - ${item.nama}`,
-                  value: item.id,
+                  value: String(item.id),
                 })),
               ]}
             />
@@ -183,31 +184,12 @@ export default function BlesscomnFormPage() {
               }
               options={[
                 { label: 'Aktif', value: 'aktif' },
-                { label: 'Kurang Aktif', value: 'kurang_aktif' },
+                {
+                  label: 'Kurang Aktif',
+                  value: 'kurang_aktif',
+                },
                 { label: 'Tidak Aktif', value: 'tidak_aktif' },
               ]}
-            />
-            <InputField
-              label="Ketua Blesscomn"
-              value={form.ketua_blesscomn}
-              error={errors.ketua_blesscomn?.[0]}
-              onChange={(event) =>
-                setForm((current) => ({
-                  ...current,
-                  ketua_blesscomn: event.target.value,
-                }))
-              }
-            />
-            <InputField
-              label="Asisten Blesscomn"
-              value={form.assistent_blesscomn}
-              error={errors.assistent_blesscomn?.[0]}
-              onChange={(event) =>
-                setForm((current) => ({
-                  ...current,
-                  assistent_blesscomn: event.target.value,
-                }))
-              }
             />
           </div>
 
@@ -229,7 +211,11 @@ export default function BlesscomnFormPage() {
               <SecondaryButton type="button">Batal</SecondaryButton>
             </Link>
             <PrimaryButton type="submit" disabled={isSubmitting}>
-              {isSubmitting ? 'Menyimpan...' : isEdit ? 'Simpan Perubahan' : 'Buat Blesscomn'}
+              {isSubmitting
+                ? 'Menyimpan...'
+                : isEdit
+                  ? 'Simpan Perubahan'
+                  : 'Buat Blesscomn'}
             </PrimaryButton>
           </div>
         </form>

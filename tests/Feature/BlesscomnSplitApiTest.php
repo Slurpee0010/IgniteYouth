@@ -19,7 +19,7 @@ class BlesscomnSplitApiTest extends TestCase
     public function test_split_creation_creates_child_blesscomn_and_history_record(): void
     {
         $user = User::factory()->create([
-            'role' => UserRole::ADMIN_PUSAT->value,
+            'role' => UserRole::SUPER_ADMIN->value,
         ]);
 
         $parent = Blesscomn::factory()->create([

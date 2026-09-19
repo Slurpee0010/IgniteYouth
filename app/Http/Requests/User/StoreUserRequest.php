@@ -16,6 +16,7 @@ class StoreUserRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'wilayah_id' => ['nullable', 'integer', Rule::exists('wilayahs', 'id')],
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')],
             'password' => ['required', 'string', 'min:8', 'confirmed'],

@@ -19,6 +19,7 @@ class UpdateUserRequest extends FormRequest
         $userId = is_object($user) ? $user->id : $user;
 
         return [
+            'wilayah_id' => ['nullable', 'integer', Rule::exists('wilayahs', 'id')],
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($userId)],
             'password' => ['nullable', 'string', 'min:8', 'confirmed'],

@@ -5,6 +5,12 @@ use App\Enums\UserRole;
 return [
     'id_prefix' => env('BLESSCOMN_ID_PREFIX', 'BLC'),
     'permissions' => [
+        'view-jemaat' => UserRole::values(),
+        'manage-jemaat' => [UserRole::ADMIN_PUSAT->value, UserRole::ADMIN_WILAYAH->value],
+        'view-ignite' => UserRole::values(),
+        'manage-ignite' => [UserRole::ADMIN_PUSAT->value, UserRole::ADMIN_WILAYAH->value],
+        'reconcile-jemaat' => [],
+        'manage-postal' => [],
         'view-dashboard' => UserRole::values(),
         'view-blesscomns' => UserRole::values(),
         'manage-blesscomns' => [
@@ -18,15 +24,9 @@ return [
             UserRole::OPERATOR_INPUT->value,
         ],
         'view-wilayahs' => UserRole::values(),
-        'manage-wilayahs' => [
-            UserRole::ADMIN_PUSAT->value,
-            UserRole::ADMIN_WILAYAH->value,
-        ],
+        'manage-wilayahs' => [],
         'view-books' => UserRole::values(),
-        'manage-books' => [
-            UserRole::ADMIN_PUSAT->value,
-            UserRole::ADMIN_WILAYAH->value,
-        ],
+        'manage-books' => [],
         'view-pembimbing' => UserRole::values(),
         'manage-pembimbing' => [
             UserRole::ADMIN_PUSAT->value,
@@ -50,12 +50,8 @@ return [
             UserRole::ADMIN_WILAYAH->value,
         ],
         'view-reports' => UserRole::values(),
-        'manage-users' => [
-            UserRole::ADMIN_PUSAT->value,
-        ],
-        'view-audit-logs' => [
-            UserRole::ADMIN_PUSAT->value,
-        ],
+        'manage-users' => [],
+        'view-audit-logs' => [],
     ],
     'reporting' => [
         'less_active_min_days' => (int) env('BLESSCOMN_LESS_ACTIVE_MIN_DAYS', 30),

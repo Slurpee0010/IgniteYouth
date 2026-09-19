@@ -1,3 +1,4 @@
+import type { JSX } from 'react';
 import { useEffect, useMemo, useState } from 'react';
 import { fetchPemuridanReports, fetchWilayahs } from '../../api';
 import { getErrorMessage } from '../../api/client';

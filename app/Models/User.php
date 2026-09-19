@@ -20,6 +20,7 @@ class User extends Authenticatable
      * @var array<int, string>
      */
     protected $fillable = [
+        'wilayah_id',
         'name',
         'email',
         'password',
@@ -47,6 +48,7 @@ class User extends Authenticatable
         'email_verified_at' => 'datetime',
         'password' => 'hashed',
         'is_active' => 'boolean',
+        'wilayah_id' => 'integer',
         'last_login_at' => 'datetime',
         'role' => UserRole::class,
     ];
@@ -69,6 +71,11 @@ class User extends Authenticatable
     public function auditLogs(): HasMany
     {
         return $this->hasMany(AuditLog::class);
+    }
+
+    public function isSuperAdmin(): bool
+    {
+        return $this->role === UserRole::SUPER_ADMIN;
     }
 
     public function hasAbility(string $ability): bool

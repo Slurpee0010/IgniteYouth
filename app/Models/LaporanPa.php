@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class LaporanPa extends Model
 {
+    use \App\Models\Concerns\RegionScoped;
     use HasFactory;
     use SoftDeletes;
 
@@ -39,11 +40,11 @@ class LaporanPa extends Model
 
         return $query->where(function (Builder $builder) use ($search) {
             $builder
-                ->whereHas('pembimbing', fn (Builder $relation) => $relation->where('nama', 'like', "%{$search}%"))
-                ->orWhereHas('anakPa', fn (Builder $relation) => $relation->where('nama', 'like', "%{$search}%"))
-                ->orWhereHas('anakPas', fn (Builder $relation) => $relation->where('nama', 'like', "%{$search}%"))
+                ->whereHas('pembimbing', fn (Builder $relation) => $relation->search($search))
+                ->orWhereHas('anakPa', fn (Builder $relation) => $relation->search($search))
+                ->orWhereHas('anakPas', fn (Builder $relation) => $relation->search($search))
                 ->orWhereHas('buku', fn (Builder $relation) => $relation->where('nama_buku', 'like', "%{$search}%"))
-                ->orWhereHas('wilayah', fn (Builder $relation) => $relation->where('nama', 'like', "%{$search}%"))
+                ->orWhereHas('wilayah', fn (Builder $relation) => $relation->search($search))
                 ->orWhereDate('tanggal_pa', $search);
         });
     }

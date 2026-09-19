@@ -62,12 +62,16 @@ export default function SplitFormPage() {
     setErrors({});
 
     try {
-      await createSplit({
+      const saved = await createSplit({
         ...form,
         blesscomn_asal_id: Number(form.blesscomn_asal_id),
         wilayah_id: Number(form.wilayah_id),
       });
-      navigate('/splits');
+      navigate(
+        saved.new_blesscomn
+          ? `/blesscomns/${saved.new_blesscomn.id}/members`
+          : '/splits',
+      );
     } catch (submitError) {
       setError(getErrorMessage(submitError));
       setErrors(getValidationErrors(submitError));
@@ -152,30 +156,7 @@ export default function SplitFormPage() {
                 }))
               }
             />
-            <InputField
-              label="Ketua Blesscomn Baru"
-              value={form.ketua_blesscomn_baru}
-              error={errors.ketua_blesscomn_baru?.[0]}
-              onChange={(event) =>
-                setForm((current) => ({
-                  ...current,
-                  ketua_blesscomn_baru: event.target.value,
-                }))
-              }
-            />
           </div>
-
-          <InputField
-            label="Asisten Blesscomn Baru"
-            value={form.assistent_blesscomn_baru}
-            error={errors.assistent_blesscomn_baru?.[0]}
-            onChange={(event) =>
-              setForm((current) => ({
-                ...current,
-                assistent_blesscomn_baru: event.target.value,
-              }))
-            }
-          />
 
           <div className="flex flex-wrap justify-end gap-3">
             <Link to="/splits">

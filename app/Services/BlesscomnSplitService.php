@@ -14,8 +14,7 @@ class BlesscomnSplitService
     public function __construct(
         private readonly BlesscomnService $blesscomnService,
         private readonly AuditLogService $auditLogService,
-    ) {
-    }
+    ) {}
 
     public function create(array $data, ?User $actor = null): BlesscomnSplit
     {
@@ -38,8 +37,8 @@ class BlesscomnSplitService
                 'wilayah_id' => $wilayah->id,
                 'wilayah_blesscomn_baru' => $wilayah->nama,
                 'tanggal_blesscomn_terbentuk' => $data['tanggal_blesscomn_terbentuk'],
-                'ketua_blesscomn_baru' => $data['ketua_blesscomn_baru'],
-                'assistent_blesscomn_baru' => $data['assistent_blesscomn_baru'] ?? null,
+                'ketua_blesscomn_baru' => '',
+                'assistent_blesscomn_baru' => null,
                 'created_by' => $data['created_by'] ?? $actor?->id,
             ]);
 
@@ -49,8 +48,8 @@ class BlesscomnSplitService
                 'nama_blesscomn' => $data['nama_blesscomn_baru'],
                 'wilayah_id' => $wilayah->id,
                 'tanggal_blesscomn_terbentuk' => $data['tanggal_blesscomn_terbentuk'],
-                'ketua_blesscomn' => $data['ketua_blesscomn_baru'],
-                'assistent_blesscomn' => $data['assistent_blesscomn_baru'] ?? null,
+                'ketua_blesscomn' => '',
+                'assistent_blesscomn' => null,
                 'created_by' => $data['created_by'] ?? $actor?->id,
             ], $parent, $actor);
 

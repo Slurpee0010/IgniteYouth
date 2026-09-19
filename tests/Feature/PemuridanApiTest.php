@@ -7,6 +7,7 @@ use App\Enums\UserRole;
 use App\Models\AnakPa;
 use App\Models\Blesscomn;
 use App\Models\Buku;
+use App\Models\Jemaat;
 use App\Models\LaporanPa;
 use App\Models\Pembimbing;
 use App\Models\User;
@@ -23,77 +24,29 @@ class PemuridanApiTest extends TestCase
     {
         $admin = $this->actingAsAdmin();
         [$wilayah, $blesscomn] = $this->createWilayahAndBlesscomn('Pusat', 'Bethel Test Pusat');
-        $book = Buku::factory()->create([
-            'jenis_buku' => JenisBuku::PEMURIDAN_RESMI_GKKD->value,
-        ]);
-
-        $response = $this->postJson('/api/pembimbing', [
-            'nama' => 'Mentor Test',
-            'email' => 'mentor.test@igniteyouth.test',
-            'nomor_wa' => '08123456789',
-            'wilayah_id' => $wilayah->id,
-            'blesscomn_id' => $blesscomn->id,
-            'buku_id' => $book->id,
-            'anak_pa_ids' => [],
-        ])->assertOk();
-
-        $pembimbingId = $response->json('data.id');
-
-        $this->putJson("/api/pembimbing/{$pembimbingId}", [
-            'nama' => 'Mentor Test Baru',
-            'email' => 'mentor.test@igniteyouth.test',
-            'nomor_wa' => '08123456789',
-            'wilayah_id' => $wilayah->id,
-            'blesscomn_id' => $blesscomn->id,
-            'buku_id' => $book->id,
-            'anak_pa_ids' => [],
-        ])->assertOk()->assertJsonPath('data.nama', 'Mentor Test Baru');
-
-        $this->deleteJson("/api/pembimbing/{$pembimbingId}")
-            ->assertNoContent();
-
-        $this->assertSoftDeleted('data_pembimbing', [
-            'id' => $pembimbingId,
-            'deleted_by' => $admin->id,
-        ]);
+        $person = Jemaat::create(['nama' => 'Mentor Test', 'wilayah_id' => $wilayah->id]);
+        $book = Buku::factory()->create();
+        $payload = ['jemaat_id' => $person->id, 'buku_id' => $book->id];
+        $id = $this->postJson('/api/pembimbing', $payload)->assertOk()->json('data.id');
+        $this->putJson("/api/jemaat/{$person->id}", ['nama' => 'Mentor Test Baru', 'wilayah_id' => $wilayah->id])->assertOk();
+        $this->putJson("/api/pembimbing/{$id}", $payload)->assertOk()->assertJsonPath('data.nama', 'Mentor Test Baru');
+        $this->assertDatabaseHas('data_pembimbing', ['id' => $id, 'nama' => 'Mentor Test']);
+        $this->deleteJson("/api/pembimbing/{$id}")->assertNoContent();
+        $this->assertSoftDeleted('data_pembimbing', ['id' => $id, 'deleted_by' => $admin->id]);
     }
 
     public function test_anak_pa_crud_flow_works(): void
     {
         $this->actingAsAdmin();
-        [$wilayah, $blesscomn] = $this->createWilayahAndBlesscomn('Utara', 'Kasih Test Utara');
-        $book = Buku::factory()->create();
-        $pembimbing = Pembimbing::factory()->create([
-            'wilayah_id' => $wilayah->id,
-            'blesscomn_id' => $blesscomn->id,
-        ]);
-
-        $response = $this->postJson('/api/anak-pa', [
-            'nama' => 'Murid Test',
-            'email' => 'murid.test@igniteyouth.test',
-            'nomor_wa' => '08221111111',
-            'wilayah_id' => $wilayah->id,
-            'blesscomn_id' => $blesscomn->id,
-            'pembimbing_id' => $pembimbing->id,
-            'buku_id' => $book->id,
-        ])->assertOk();
-
-        $anakPaId = $response->json('data.id');
-
-        $this->putJson("/api/anak-pa/{$anakPaId}", [
-            'nama' => 'Murid Test Baru',
-            'email' => 'murid.test@igniteyouth.test',
-            'nomor_wa' => '08221111111',
-            'wilayah_id' => $wilayah->id,
-            'blesscomn_id' => $blesscomn->id,
-            'pembimbing_id' => $pembimbing->id,
-            'buku_id' => $book->id,
-        ])->assertOk()->assertJsonPath('data.nama', 'Murid Test Baru');
-
-        $this->deleteJson("/api/anak-pa/{$anakPaId}")
-            ->assertNoContent();
-
-        $this->assertSoftDeleted('data_anak_pa', ['id' => $anakPaId]);
+        [$wilayah] = $this->createWilayahAndBlesscomn('Utara', 'Kasih Test Utara');
+        $person = Jemaat::create(['nama' => 'Murid Test', 'wilayah_id' => $wilayah->id]);
+        $mentor = Jemaat::create(['nama' => 'Mentor', 'wilayah_id' => $wilayah->id]);
+        $payload = ['jemaat_id' => $person->id, 'mentor_id' => $mentor->id];
+        $id = $this->postJson('/api/anak-pa', $payload)->assertOk()->json('data.id');
+        $this->putJson("/api/jemaat/{$person->id}", ['nama' => 'Murid Test Baru', 'wilayah_id' => $wilayah->id])->assertOk();
+        $this->putJson("/api/anak-pa/{$id}", $payload)->assertOk()->assertJsonPath('data.nama', 'Murid Test Baru');
+        $this->deleteJson("/api/anak-pa/{$id}")->assertNoContent();
+        $this->assertSoftDeleted('data_anak_pa', ['id' => $id]);
     }
 
     public function test_buku_crud_flow_works(): void
@@ -185,57 +138,25 @@ class PemuridanApiTest extends TestCase
     public function test_pembimbing_self_relation_is_persisted(): void
     {
         $this->actingAsAdmin();
-        [$wilayah, $blesscomn] = $this->createWilayahAndBlesscomn('Barat', 'Iman Test Barat');
-        $parent = Pembimbing::factory()->create([
-            'wilayah_id' => $wilayah->id,
-            'blesscomn_id' => $blesscomn->id,
-        ]);
-
-        $response = $this->postJson('/api/pembimbing', [
-            'nama' => 'Anak Mentor',
-            'email' => 'anak.mentor@igniteyouth.test',
-            'nomor_wa' => '08110002000',
-            'wilayah_id' => $wilayah->id,
-            'blesscomn_id' => $blesscomn->id,
-            'parent_pembimbing_id' => $parent->id,
-            'anak_pa_ids' => [],
-        ])->assertOk();
-
-        $this->assertSame($parent->id, $response->json('data.parent.id'));
+        [$wilayah] = $this->createWilayahAndBlesscomn('Barat', 'Iman Test Barat');
+        $parent = Jemaat::create(['nama' => 'Mentor Utama', 'wilayah_id' => $wilayah->id]);
+        $person = Jemaat::create(['nama' => 'Anak Mentor', 'wilayah_id' => $wilayah->id]);
+        $response = $this->postJson('/api/pembimbing', ['jemaat_id' => $person->id, 'mentor_id' => $parent->id])->assertOk();
+        $this->assertSame('Mentor Utama', $response->json('data.parent.nama'));
+        $this->assertDatabaseHas('pa_relationships', ['jemaat_id' => $person->id, 'mentor_id' => $parent->id, 'active' => 1]);
     }
 
-    public function test_pembimbing_can_sync_selected_anak_pa(): void
+    public function test_pembimbing_can_have_multiple_anak_pa(): void
     {
         $this->actingAsAdmin();
-        [$wilayah, $blesscomn] = $this->createWilayahAndBlesscomn('Pusat', 'Bethel Sinkron');
-        $anakOne = AnakPa::factory()->create([
-            'wilayah_id' => $wilayah->id,
-            'blesscomn_id' => $blesscomn->id,
-        ]);
-        $anakTwo = AnakPa::factory()->create([
-            'wilayah_id' => $wilayah->id,
-            'blesscomn_id' => $blesscomn->id,
-        ]);
-
-        $response = $this->postJson('/api/pembimbing', [
-            'nama' => 'Mentor Sinkron',
-            'email' => 'mentor.sinkron@igniteyouth.test',
-            'nomor_wa' => '08110003000',
-            'wilayah_id' => $wilayah->id,
-            'blesscomn_id' => $blesscomn->id,
-            'anak_pa_ids' => [$anakOne->id, $anakTwo->id],
-        ])->assertOk();
-
-        $pembimbingId = $response->json('data.id');
-
-        $this->assertDatabaseHas('data_anak_pa', [
-            'id' => $anakOne->id,
-            'pembimbing_id' => $pembimbingId,
-        ]);
-        $this->assertDatabaseHas('data_anak_pa', [
-            'id' => $anakTwo->id,
-            'pembimbing_id' => $pembimbingId,
-        ]);
+        [$wilayah] = $this->createWilayahAndBlesscomn('Pusat', 'Bethel Sinkron');
+        $mentor = Jemaat::create(['nama' => 'Mentor Sinkron', 'wilayah_id' => $wilayah->id]);
+        $id = $this->postJson('/api/pembimbing', ['jemaat_id' => $mentor->id])->assertOk()->json('data.id');
+        foreach (['Anak Satu', 'Anak Dua'] as $name) {
+            $person = Jemaat::create(['nama' => $name, 'wilayah_id' => $wilayah->id]);
+            $this->postJson('/api/anak-pa', ['jemaat_id' => $person->id, 'mentor_id' => $mentor->id])->assertOk();
+            $this->assertDatabaseHas('data_anak_pa', ['jemaat_id' => $person->id, 'pembimbing_id' => $id]);
+        }
     }
 
     public function test_buku_lainnya_requires_custom_value(): void
@@ -495,7 +416,7 @@ class PemuridanApiTest extends TestCase
     private function actingAsAdmin(): User
     {
         $user = User::factory()->create([
-            'role' => UserRole::ADMIN_PUSAT->value,
+            'role' => UserRole::SUPER_ADMIN->value,
         ]);
 
         Sanctum::actingAs($user);
@@ -507,7 +428,7 @@ class PemuridanApiTest extends TestCase
     {
         $wilayah = Wilayah::factory()->create([
             'nama' => $wilayahName,
-            'kode' => strtoupper(substr($wilayahName, 0, 3)) . fake()->unique()->randomNumber(2),
+            'kode' => strtoupper(substr($wilayahName, 0, 3)).fake()->unique()->randomNumber(2),
         ]);
 
         $blesscomn = Blesscomn::factory()->create([

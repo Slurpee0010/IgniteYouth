@@ -15,8 +15,7 @@ class BlesscomnService
 {
     public function __construct(
         private readonly AuditLogService $auditLogService,
-    ) {
-    }
+    ) {}
 
     public function create(array $data, ?User $actor = null): Blesscomn
     {
@@ -37,80 +36,101 @@ class BlesscomnService
 
     public function update(Blesscomn $blesscomn, array $data, ?User $actor = null): Blesscomn
     {
-        $oldValues = $this->auditPayload($blesscomn);
+        return DB::transaction(function () use ($blesscomn, $data, $actor) {
+            app(MinistryService::class)->lock();
+            $blesscomn = Blesscomn::query()->findOrFail($blesscomn->id);
 
-        $blesscomn->fill(Arr::except($this->normalizePayload($data), ['id_blesscomn', 'created_source', 'created_by', 'deleted_by']));
-        $blesscomn->save();
+            if ((int) $data['wilayah_id'] !== (int) $blesscomn->wilayah_id && $blesscomn->memberships()->where('active', 1)->exists()) {
+                app(MinistryService::class)->invalid('wilayah_id', 'Akhiri keanggotaan sebelum memindahkan wilayah Blesscomn.');
+            }
+            $oldValues = $this->auditPayload($blesscomn);
 
-        $blesscomn->refresh();
+            $blesscomn->fill(Arr::except($this->normalizePayload($data), ['id_blesscomn', 'created_source', 'created_by', 'deleted_by']));
+            $blesscomn->save();
 
-        $this->auditLogService->record(
-            $actor,
-            'blesscomn',
-            'updated',
-            $blesscomn,
-            $oldValues,
-            $this->auditPayload($blesscomn),
-            [],
-            "Blesscomn {$blesscomn->id_blesscomn} diperbarui.",
-        );
+            $blesscomn->refresh();
 
-        return $blesscomn;
+            $this->auditLogService->record(
+                $actor,
+                'blesscomn',
+                'updated',
+                $blesscomn,
+                $oldValues,
+                $this->auditPayload($blesscomn),
+                [],
+                "Blesscomn {$blesscomn->id_blesscomn} diperbarui.",
+            );
+
+            return $blesscomn;
+        });
     }
 
     public function delete(Blesscomn $blesscomn, ?User $actor = null): void
     {
-        $oldValues = $this->auditPayload($blesscomn);
+        DB::transaction(function () use ($blesscomn, $actor) {
+            app(MinistryService::class)->lock();
+            $blesscomn = Blesscomn::query()->findOrFail($blesscomn->id);
 
-        $blesscomn->forceFill([
-            'status_blesscomn' => BlesscomnStatus::DIHAPUS->value,
-            'deleted_by' => $actor?->id,
-        ])->saveQuietly();
+            if ($blesscomn->memberships()->where('active', 1)->exists()) {
+                app(MinistryService::class)->invalid('blesscomn', 'Akhiri keanggotaan aktif sebelum mengarsipkan Blesscomn.');
+            }
+            $oldValues = $this->auditPayload($blesscomn);
 
-        $blesscomn->delete();
+            $blesscomn->forceFill([
+                'status_blesscomn' => BlesscomnStatus::DIHAPUS->value,
+                'deleted_by' => $actor?->id,
+            ])->saveQuietly();
 
-        $this->auditLogService->record(
-            $actor,
-            'blesscomn',
-            'deleted',
-            $blesscomn,
-            $oldValues,
-            $this->auditPayload($blesscomn->fresh(['deletedByUser'])),
-            [],
-            "Blesscomn {$blesscomn->id_blesscomn} dihapus.",
-        );
+            $blesscomn->delete();
+
+            $this->auditLogService->record(
+                $actor,
+                'blesscomn',
+                'deleted',
+                $blesscomn,
+                $oldValues,
+                $this->auditPayload($blesscomn->fresh(['deletedByUser'])),
+                [],
+                "Blesscomn {$blesscomn->id_blesscomn} dihapus.",
+            );
+        });
     }
 
     public function restore(Blesscomn $blesscomn, ?User $actor = null): Blesscomn
     {
-        $oldValues = $this->auditPayload($blesscomn);
+        return DB::transaction(function () use ($blesscomn, $actor) {
+            app(MinistryService::class)->lock();
+            $blesscomn = Blesscomn::withTrashed()->findOrFail($blesscomn->id);
 
-        $blesscomn->restore();
-        $blesscomn->forceFill([
-            'status_blesscomn' => BlesscomnStatus::AKTIF->value,
-            'deleted_by' => null,
-        ])->saveQuietly();
+            $oldValues = $this->auditPayload($blesscomn);
 
-        $blesscomn->refresh();
+            $blesscomn->restore();
+            $blesscomn->forceFill([
+                'status_blesscomn' => BlesscomnStatus::AKTIF->value,
+                'deleted_by' => null,
+            ])->saveQuietly();
 
-        $this->auditLogService->record(
-            $actor,
-            'blesscomn',
-            'restored',
-            $blesscomn,
-            $oldValues,
-            $this->auditPayload($blesscomn),
-            [],
-            "Blesscomn {$blesscomn->id_blesscomn} dipulihkan.",
-        );
+            $blesscomn->refresh();
 
-        return $blesscomn;
+            $this->auditLogService->record(
+                $actor,
+                'blesscomn',
+                'restored',
+                $blesscomn,
+                $oldValues,
+                $this->auditPayload($blesscomn),
+                [],
+                "Blesscomn {$blesscomn->id_blesscomn} dipulihkan.",
+            );
+
+            return $blesscomn;
+        });
     }
 
     private function persistNewBlesscomn(array $data, ?User $actor = null): Blesscomn
     {
-        $normalized = $this->normalizePayload($data);
-        $blesscomn = new Blesscomn();
+        $normalized = $this->normalizePayload($data) + ['ketua_blesscomn' => '', 'assistent_blesscomn' => null];
+        $blesscomn = new Blesscomn;
         $blesscomn->fill(Arr::except($normalized, ['created_by']));
         $blesscomn->id_blesscomn = $this->temporaryReferenceCode();
         $blesscomn->status_blesscomn = $normalized['status_blesscomn'] ?? BlesscomnStatus::AKTIF->value;
@@ -140,7 +160,7 @@ class BlesscomnService
 
     private function temporaryReferenceCode(): string
     {
-        return 'TMP-' . Str::upper(Str::random(12));
+        return 'TMP-'.Str::upper(Str::random(12));
     }
 
     private function generateReferenceCode(int $id): string
@@ -170,7 +190,7 @@ class BlesscomnService
 
     private function normalizePayload(array $data): array
     {
-        $payload = $data;
+        $payload = Arr::except($data, ['ketua_blesscomn', 'assistent_blesscomn']);
 
         if (! empty($payload['wilayah_id'])) {
             $wilayah = Wilayah::query()->findOrFail((int) $payload['wilayah_id']);

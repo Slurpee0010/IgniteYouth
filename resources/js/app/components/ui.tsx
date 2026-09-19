@@ -26,7 +26,7 @@ export function PageHeader({
     <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
       <div>
         <p className="text-xs font-semibold uppercase tracking-[0.3em] text-ember-600">
-          Dasbor Igniteyouthsssssss
+          Igniteyouth
         </p>
         <h1 className="mt-2 font-display text-4xl text-slatefire">{title}</h1>
         <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-500">{subtitle}</p>

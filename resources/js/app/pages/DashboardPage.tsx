@@ -136,7 +136,7 @@ export default function DashboardPage() {
     <div className="space-y-6">
       <PageHeader
         title="Dashboard"
-        subtitle="igniteyouth"
+        subtitle="Statistik agregat seluruh wilayah. Sorotan individu dan aktivitas terbaru mengikuti akses wilayah Anda."
       />
 
       <InlineError message={error} />

@@ -193,7 +193,7 @@ class PemuridanReportService
     private function deletedReport(array $filters): array
     {
         $deletedPembimbing = Pembimbing::onlyTrashed()
-            ->with(['wilayah:id,nama', 'parent:id,nama', 'deletedByUser:id,name'])
+            ->with(['wilayah:id,nama', 'parent:id,nama,jemaat_id', 'deletedByUser:id,name'])
             ->when($filters['wilayah_id'] ?? null, fn (Builder $builder, $wilayahId) => $builder->where('wilayah_id', (int) $wilayahId))
             ->orderByDesc('deleted_at')
             ->get()
@@ -209,7 +209,7 @@ class PemuridanReportService
             ->all();
 
         $deletedAnakPa = AnakPa::onlyTrashed()
-            ->with(['wilayah:id,nama', 'pembimbing:id,nama', 'deletedByUser:id,name'])
+            ->with(['wilayah:id,nama', 'pembimbing:id,nama,jemaat_id', 'deletedByUser:id,name'])
             ->when($filters['wilayah_id'] ?? null, fn (Builder $builder, $wilayahId) => $builder->where('wilayah_id', (int) $wilayahId))
             ->orderByDesc('deleted_at')
             ->get()
@@ -225,7 +225,7 @@ class PemuridanReportService
             ->all();
 
         $deletedLaporan = LaporanPa::onlyTrashed()
-            ->with(['wilayah:id,nama', 'pembimbing:id,nama', 'anakPa:id,nama', 'anakPas:id,nama', 'buku:id,nama_buku', 'deletedByUser:id,name'])
+            ->with(['wilayah:id,nama', 'pembimbing:id,nama,jemaat_id', 'anakPa:id,nama,jemaat_id', 'anakPas:id,nama,jemaat_id', 'buku:id,nama_buku', 'deletedByUser:id,name'])
             ->when($filters['wilayah_id'] ?? null, fn (Builder $builder, $wilayahId) => $builder->where('wilayah_id', (int) $wilayahId))
             ->orderByDesc('deleted_at')
             ->get()
@@ -266,7 +266,7 @@ class PemuridanReportService
             ->values();
 
         $anakPaBaru = AnakPa::query()
-            ->with(['wilayah:id,nama', 'pembimbing:id,nama'])
+            ->with(['wilayah:id,nama', 'pembimbing:id,nama,jemaat_id'])
             ->when($filters['wilayah_id'] ?? null, fn (Builder $builder, $wilayahId) => $builder->where('wilayah_id', (int) $wilayahId))
             ->whereBetween('created_at', [$startDate->copy()->startOfDay(), $endDate->copy()->endOfDay()])
             ->orderByDesc('created_at')
@@ -285,7 +285,7 @@ class PemuridanReportService
             ->values();
 
         $laporanBaru = LaporanPa::query()
-            ->with(['wilayah:id,nama', 'pembimbing:id,nama', 'anakPa:id,nama', 'anakPas:id,nama'])
+            ->with(['wilayah:id,nama', 'pembimbing:id,nama,jemaat_id', 'anakPa:id,nama,jemaat_id', 'anakPas:id,nama,jemaat_id'])
             ->when($filters['wilayah_id'] ?? null, fn (Builder $builder, $wilayahId) => $builder->where('wilayah_id', (int) $wilayahId))
             ->whereBetween('created_at', [$startDate->copy()->startOfDay(), $endDate->copy()->endOfDay()])
             ->orderByDesc('created_at')
@@ -317,7 +317,7 @@ class PemuridanReportService
     private function mentorChainReport(array $filters): array
     {
         return Pembimbing::query()
-            ->with(['wilayah:id,nama', 'parent:id,nama'])
+            ->with(['wilayah:id,nama', 'parent:id,nama,jemaat_id'])
             ->withCount('anakPa')
             ->when($filters['wilayah_id'] ?? null, fn (Builder $builder, $wilayahId) => $builder->where('wilayah_id', (int) $wilayahId))
             ->orderByDesc('anak_pa_count')

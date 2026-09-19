@@ -102,6 +102,10 @@ class WilayahController extends Controller
             + $wilayah->attendanceReports()->count()
             + $wilayah->blesscomnSplits()->count();
 
+        foreach (['users', 'jemaat', 'pending_registrations', 'ignite_submissions', 'ignite_attendances'] as $table) {
+            $relatedCount += \Illuminate\Support\Facades\DB::table($table)->where('wilayah_id', $wilayah->id)->count();
+        }
+
         if ($relatedCount > 0) {
             throw ValidationException::withMessages([
                 'wilayah' => ['Wilayah tidak dapat dihapus karena masih dipakai oleh data operasional.'],

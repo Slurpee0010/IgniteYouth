@@ -1,3 +1,9 @@
+import JemaatPage from './pages/jemaat/JemaatPage';
+import VerificationPage from './pages/jemaat/VerificationPage';
+import PostalPage from './pages/jemaat/PostalPage';
+import IgnitePage from './pages/ignite/IgnitePage';
+import IgniteSummaryPage from './pages/ignite/IgniteSummaryPage';
+import BlesscomnMembersPage from './pages/blesscomns/BlesscomnMembersPage';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { ProtectedRoute } from './auth/ProtectedRoute';
 import AppShell from './layout/AppShell';
@@ -35,6 +41,62 @@ export function AppRouter() {
           </ProtectedRoute>
         }
       >
+        <Route
+          path="/jemaat"
+          element={
+            <ProtectedRoute ability="view-jemaat">
+              <JemaatPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/jemaat/:id"
+          element={
+            <ProtectedRoute ability="view-jemaat">
+              <JemaatPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/verifikasi-jemaat"
+          element={
+            <ProtectedRoute ability="reconcile-jemaat">
+              <VerificationPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/kode-pos"
+          element={
+            <ProtectedRoute ability="manage-postal">
+              <PostalPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/ignite"
+          element={
+            <ProtectedRoute ability="view-ignite">
+              <IgnitePage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/ignite/ringkasan"
+          element={
+            <ProtectedRoute ability="view-ignite">
+              <IgniteSummaryPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/blesscomns/:id/members"
+          element={
+            <ProtectedRoute ability="view-blesscomns">
+              <BlesscomnMembersPage />
+            </ProtectedRoute>
+          }
+        />
         <Route index element={<Navigate to="/dashboard" replace />} />
         <Route
           path="/dashboard"

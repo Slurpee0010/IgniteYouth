@@ -11,12 +11,18 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class AnakPa extends Model
 {
+    use \App\Models\Concerns\RegionScoped;
+    use \App\Models\Concerns\SharedIdentity;
     use HasFactory;
     use SoftDeletes;
+
+    protected $with = ['jemaat'];
 
     protected $table = 'data_anak_pa';
 
     protected $fillable = [
+        'jemaat_id',
+        'active_identity',
         'nama',
         'email',
         'nomor_wa',
@@ -29,6 +35,7 @@ class AnakPa extends Model
     ];
 
     protected $casts = [
+        'active_identity' => 'integer',
         'deleted_at' => 'datetime',
     ];
 
@@ -39,10 +46,10 @@ class AnakPa extends Model
         }
 
         return $query->where(function (Builder $builder) use ($search) {
-            $builder
-                ->where('nama', 'like', "%{$search}%")
-                ->orWhere('email', 'like', "%{$search}%")
-                ->orWhere('nomor_wa', 'like', "%{$search}%");
+            $builder->whereHas('jemaat', fn (Builder $person) => $person
+                ->where('nama', 'like', "%{$search}%")->orWhere('nama_panggilan', 'like', "%{$search}%")
+                ->orWhere('email', 'like', "%{$search}%")->orWhere('nomor_wa', 'like', "%{$search}%"))
+                ->orWhere(fn (Builder $legacy) => $legacy->whereNull('jemaat_id')->where('nama', 'like', "%{$search}%"));
         });
     }
 

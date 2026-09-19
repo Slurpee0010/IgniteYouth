@@ -16,8 +16,7 @@ class LaporanPaController extends Controller
 {
     public function __construct(
         private readonly LaporanPaService $laporanPaService,
-    ) {
-    }
+    ) {}
 
     public function index(Request $request): AnonymousResourceCollection
     {
@@ -26,9 +25,9 @@ class LaporanPaController extends Controller
         $query = LaporanPa::query()
             ->with([
                 'wilayah:id,kode,nama',
-                'pembimbing:id,nama',
-                'anakPa:id,nama',
-                'anakPas:id,nama',
+                'pembimbing:id,nama,jemaat_id',
+                'anakPa:id,nama,jemaat_id',
+                'anakPas:id,nama,jemaat_id',
                 'buku:id,id_buku,nama_buku,jumlah_bab',
             ])
             ->search($request->string('search')->toString())
@@ -68,9 +67,9 @@ class LaporanPaController extends Controller
         return new LaporanPaResource(
             $laporan_pa->load([
                 'wilayah:id,kode,nama',
-                'pembimbing:id,nama',
-                'anakPa:id,nama',
-                'anakPas:id,nama',
+                'pembimbing:id,nama,jemaat_id',
+                'anakPa:id,nama,jemaat_id',
+                'anakPas:id,nama,jemaat_id',
                 'buku:id,id_buku,nama_buku,jumlah_bab',
                 'deletedByUser:id,name',
             ]),
@@ -100,9 +99,9 @@ class LaporanPaController extends Controller
         $query = LaporanPa::onlyTrashed()
             ->with([
                 'wilayah:id,kode,nama',
-                'pembimbing:id,nama',
-                'anakPa:id,nama',
-                'anakPas:id,nama',
+                'pembimbing:id,nama,jemaat_id',
+                'anakPa:id,nama,jemaat_id',
+                'anakPas:id,nama,jemaat_id',
                 'buku:id,id_buku,nama_buku,jumlah_bab',
                 'deletedByUser:id,name',
             ])

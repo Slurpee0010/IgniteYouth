@@ -28,6 +28,7 @@ class AttendanceReportApiTest extends TestCase
             'created_source' => BlesscomnCreationSource::MANUAL->value,
         ]);
 
+        $user->update(['wilayah_id' => $blesscomn->wilayah_id]);
         Sanctum::actingAs($user);
 
         $payload = [

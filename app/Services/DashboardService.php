@@ -33,51 +33,52 @@ class DashboardService
         $trendEnd = $endDate->copy()->endOfMonth();
         $trendSeed = $this->trendSeed($trendStart, $trendEnd);
 
-        $blesscomnQuery = Blesscomn::query()
+        // These collections are reduced to aggregate numbers only. Individual highlights below retain regional scopes.
+        $blesscomnQuery = Blesscomn::withoutGlobalScope('region')
             ->when($selectedWilayah, fn (Builder $builder) => $builder->where('wilayah_id', $selectedWilayah->id));
 
-        $attendanceRangeQuery = AttendanceReport::query()
+        $attendanceRangeQuery = AttendanceReport::withoutGlobalScope('region')
             ->when($selectedWilayah, fn (Builder $builder) => $builder->where('wilayah_id', $selectedWilayah->id))
             ->whereDate('tanggal_blesscomn', '>=', $startDate->toDateString())
             ->whereDate('tanggal_blesscomn', '<=', $endDate->toDateString());
 
-        $splitRangeQuery = BlesscomnSplit::query()
+        $splitRangeQuery = BlesscomnSplit::withoutGlobalScope('region')
             ->when($selectedWilayah, fn (Builder $builder) => $builder->where('wilayah_id', $selectedWilayah->id))
             ->whereBetween('created_at', [$startDate->copy()->startOfDay(), $endDate->copy()->endOfDay()]);
 
-        $pembimbingQuery = Pembimbing::query()
+        $pembimbingQuery = Pembimbing::withoutGlobalScope('region')
             ->when($selectedWilayah, fn (Builder $builder) => $builder->where('wilayah_id', $selectedWilayah->id));
 
-        $anakPaQuery = AnakPa::query()
+        $anakPaQuery = AnakPa::withoutGlobalScope('region')
             ->when($selectedWilayah, fn (Builder $builder) => $builder->where('wilayah_id', $selectedWilayah->id));
 
-        $laporanPaRangeQuery = LaporanPa::query()
+        $laporanPaRangeQuery = LaporanPa::withoutGlobalScope('region')
             ->when($selectedWilayah, fn (Builder $builder) => $builder->where('wilayah_id', $selectedWilayah->id))
             ->whereDate('tanggal_pa', '>=', $startDate->toDateString())
             ->whereDate('tanggal_pa', '<=', $endDate->toDateString());
 
-        $trendAttendance = AttendanceReport::query()
+        $trendAttendance = AttendanceReport::withoutGlobalScope('region')
             ->when($selectedWilayah, fn (Builder $builder) => $builder->where('wilayah_id', $selectedWilayah->id))
             ->whereDate('tanggal_blesscomn', '>=', $trendStart->toDateString())
             ->whereDate('tanggal_blesscomn', '<=', $trendEnd->toDateString())
             ->get();
 
-        $trendLaporanPa = LaporanPa::query()
+        $trendLaporanPa = LaporanPa::withoutGlobalScope('region')
             ->when($selectedWilayah, fn (Builder $builder) => $builder->where('wilayah_id', $selectedWilayah->id))
             ->whereDate('tanggal_pa', '>=', $trendStart->toDateString())
             ->whereDate('tanggal_pa', '<=', $trendEnd->toDateString())
             ->get();
 
-        $trendNewChildren = AnakPa::query()
+        $trendNewChildren = AnakPa::withoutGlobalScope('region')
             ->when($selectedWilayah, fn (Builder $builder) => $builder->where('wilayah_id', $selectedWilayah->id))
             ->whereBetween('created_at', [$trendStart->copy()->startOfDay(), $trendEnd->copy()->endOfDay()])
             ->get();
 
-        $pembimbingActivity = Pembimbing::query()
+        $pembimbingActivity = Pembimbing::withoutGlobalScope('region')
             ->when($selectedWilayah, fn (Builder $builder) => $builder->where('wilayah_id', $selectedWilayah->id))
             ->withCount([
                 'laporanPa as window_reports' => fn (Builder $builder) => $builder
-                    ->withinDateRange($activityStart->toDateString(), $endDate->toDateString()),
+                    ->withoutGlobalScope('region')->withinDateRange($activityStart->toDateString(), $endDate->toDateString()),
             ])
             ->get();
 
@@ -105,7 +106,7 @@ class DashboardService
             'summary' => [
                 'total_blesscomns' => (clone $blesscomnQuery)->count(),
                 'active_blesscomns' => (clone $blesscomnQuery)->where('status_blesscomn', BlesscomnStatus::AKTIF->value)->count(),
-                'total_deleted_blesscomns' => Blesscomn::onlyTrashed()
+                'total_deleted_blesscomns' => Blesscomn::withoutGlobalScope('region')->onlyTrashed()
                     ->when($selectedWilayah, fn (Builder $builder) => $builder->where('wilayah_id', $selectedWilayah->id))
                     ->count(),
                 'attendance_reports_total' => (clone $attendanceRangeQuery)->count(),
@@ -159,7 +160,7 @@ class DashboardService
                 [
                     'key' => BlesscomnStatus::DIHAPUS->value,
                     'label' => 'Dihapus',
-                    'value' => Blesscomn::onlyTrashed()
+                    'value' => Blesscomn::withoutGlobalScope('region')->onlyTrashed()
                         ->when($selectedWilayah, fn (Builder $builder) => $builder->where('wilayah_id', $selectedWilayah->id))
                         ->count(),
                 ],
@@ -243,7 +244,7 @@ class DashboardService
                     ->values()
                     ->all(),
                 'laporan_pa' => LaporanPa::query()
-                    ->with(['wilayah:id,kode,nama', 'pembimbing:id,nama', 'anakPa:id,nama', 'anakPas:id,nama', 'buku:id,nama_buku'])
+                    ->with(['wilayah:id,kode,nama', 'pembimbing:id,nama,jemaat_id', 'anakPa:id,nama,jemaat_id', 'anakPas:id,nama,jemaat_id', 'buku:id,nama_buku'])
                     ->when($selectedWilayah, fn (Builder $builder) => $builder->where('wilayah_id', $selectedWilayah->id))
                     ->orderByDesc('tanggal_pa')
                     ->limit(5)
@@ -271,7 +272,7 @@ class DashboardService
 
     private function wilayahBreakdown(Carbon $startDate, Carbon $endDate, ?Wilayah $selectedWilayah): array
     {
-        $attendanceStats = AttendanceReport::query()
+        $attendanceStats = AttendanceReport::withoutGlobalScope('region')
             ->selectRaw('wilayah_id, count(*) as reports_count, sum(grandtotal) as attendance_total, sum(total_orangbaru_priadanwanita) as newcomers_total')
             ->whereDate('tanggal_blesscomn', '>=', $startDate->toDateString())
             ->whereDate('tanggal_blesscomn', '<=', $endDate->toDateString())
@@ -280,7 +281,7 @@ class DashboardService
             ->get()
             ->keyBy('wilayah_id');
 
-        $laporanStats = LaporanPa::query()
+        $laporanStats = LaporanPa::withoutGlobalScope('region')
             ->selectRaw('wilayah_id, count(*) as reports_count')
             ->whereDate('tanggal_pa', '>=', $startDate->toDateString())
             ->whereDate('tanggal_pa', '<=', $endDate->toDateString())
@@ -290,7 +291,7 @@ class DashboardService
             ->keyBy('wilayah_id');
 
         return Wilayah::query()
-            ->withCount(['blesscomns', 'pembimbings', 'anakPas'])
+            ->withCount(['blesscomns' => fn ($q) => $q->withoutGlobalScope('region'), 'pembimbings' => fn ($q) => $q->withoutGlobalScope('region'), 'anakPas' => fn ($q) => $q->withoutGlobalScope('region')])
             ->when($selectedWilayah, fn (Builder $builder) => $builder->where('id', $selectedWilayah->id))
             ->orderBy('nama')
             ->get()

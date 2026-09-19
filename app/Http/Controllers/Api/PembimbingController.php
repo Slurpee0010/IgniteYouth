@@ -16,18 +16,17 @@ class PembimbingController extends Controller
 {
     public function __construct(
         private readonly PembimbingService $pembimbingService,
-    ) {
-    }
+    ) {}
 
     public function index(Request $request): AnonymousResourceCollection
     {
         abort_unless($request->user()?->can('view-pembimbing'), 403);
 
-        $query = Pembimbing::query()
+        $query = Pembimbing::query()->where(fn ($q) => $q->where('active_identity', 1)->orWhereNull('jemaat_id'))
             ->with([
                 'wilayah:id,kode,nama',
                 'blesscomn:id,id_blesscomn,nama_blesscomn,wilayah_blesscomn',
-                'parent:id,nama',
+                'parent:id,nama,jemaat_id',
                 'buku:id,id_buku,nama_buku,jumlah_bab',
             ])
             ->withCount('anakPa')
@@ -46,11 +45,11 @@ class PembimbingController extends Controller
     {
         abort_unless($request->user()?->can('view-pembimbing'), 403);
 
-        $items = Pembimbing::query()
+        $items = Pembimbing::query()->where(fn ($q) => $q->where('active_identity', 1)->orWhereNull('jemaat_id'))
             ->search($request->string('search')->toString())
             ->when($request->filled('wilayah_id'), fn ($builder) => $builder->where('wilayah_id', $request->integer('wilayah_id')))
             ->when($request->filled('exclude_id'), fn ($builder) => $builder->where('id', '!=', $request->integer('exclude_id')))
-            ->orderBy('nama')
+            ->orderPersonal()
             ->limit($request->integer('limit', 20))
             ->get()
             ->map(fn (Pembimbing $pembimbing) => [
@@ -80,9 +79,9 @@ class PembimbingController extends Controller
             $pembimbing->load([
                 'wilayah:id,kode,nama',
                 'blesscomn:id,id_blesscomn,nama_blesscomn,wilayah_blesscomn',
-                'parent:id,nama',
+                'parent:id,nama,jemaat_id',
                 'buku:id,id_buku,nama_buku,jumlah_bab',
-                'anakPa:id,nama,wilayah_id,pembimbing_id',
+                'anakPa:id,nama,wilayah_id,pembimbing_id,jemaat_id',
                 'deletedByUser:id,name',
             ])->loadCount('anakPa'),
         );
@@ -112,7 +111,7 @@ class PembimbingController extends Controller
             ->with([
                 'wilayah:id,kode,nama',
                 'blesscomn:id,id_blesscomn,nama_blesscomn,wilayah_blesscomn',
-                'parent:id,nama',
+                'parent:id,nama,jemaat_id',
                 'buku:id,id_buku,nama_buku,jumlah_bab',
                 'deletedByUser:id,name',
             ])
@@ -148,6 +147,6 @@ class PembimbingController extends Controller
             $sortBy = 'nama';
         }
 
-        $query->orderBy($sortBy, $sortDirection);
+        $query->orderPersonal($sortBy, $sortDirection);
     }
 }
